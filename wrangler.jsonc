@@ -1,0 +1,114 @@
+// ============================================================================
+// ACAR™ · Diagnóstico v2 · configuração do Cloudflare Worker
+// Projeto NOVO e independente. Não tem relação com o Worker antigo
+// "acar-landing-page": outro nome, outro repositório, outro banco, outras rotas.
+//
+// Este arquivo NÃO contém segredos. Credenciais e chaves ficam somente em
+// Workers & Pages → <Worker> → Settings → Variables and Secrets.
+//
+// ORGANIZAÇÃO (corrigida em 18/12/2026, erro 10021 "acar-db ... valid database_id"):
+//   - A configuração PRINCIPAL (sem --env) é a de TESTE. Assim, qualquer comando
+//     que rode sem --env (deploy, versions upload, build de outro ramo) cai no
+//     Worker e no banco de teste, nunca no banco de produção ainda não criado.
+//   - "teste"    → npx wrangler deploy --env teste     (comando oficial do teste)
+//   - "producao" → npx wrangler deploy --env producao  (SÓ depois de criar o acar-db
+//                  e preencher o database_id abaixo, com autorização)
+//   - d1_databases e triggers NÃO são herdados entre ambientes: cada ambiente
+//     declara os seus. O ambiente de teste nunca vê o "acar-db".
+// ============================================================================
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+
+  // ---------- Configuração principal = TESTE ----------
+  // Nome do Worker de teste (endereço acar-diagnostico-v2-teste.<conta>.workers.dev)
+  "name": "acar-diagnostico-v2-teste",
+
+  // Ponto de entrada do servidor: roteador em src/worker.js (herdado pelos ambientes)
+  "main": "src/worker.js",
+  "compatibility_date": "2025-12-01",
+
+  // Site estático. Somente a pasta public/ é publicada como página;
+  // o código do servidor (src/), as migrações e este arquivo nunca são servidos.
+  // (Herdado pelos ambientes: mesma aplicação em teste e produção.)
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "not_found_handling": "none",
+    // O Worker responde antes dos arquivos estáticos nestas rotas:
+    // a API, a ferramenta (exige acesso válido) e a área administrativa.
+    "run_worker_first": ["/api/*", "/ferramenta", "/ferramenta/*", "/admin", "/admin/*"]
+  },
+
+  // Banco de TESTE (Cloudflare D1): acar-db-teste, criado em 18/12/2026.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "acar-db-teste",
+      "database_id": "e558e7ba-6978-4147-94b9-bbd7e4910907",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  "workers_dev": true,
+  "preview_urls": false,
+
+  // Preserva variáveis criadas no painel (por exemplo, CAPTACAO_ATIVA).
+  // Secrets (ADMIN_SENHA, credenciais) nunca são apagados pelo deploy.
+  "keep_vars": true,
+
+  // Logs do Worker. O código registra apenas códigos técnicos, nunca dados pessoais.
+  "observability": { "enabled": true },
+
+  // Teste sem agendamento: este ambiente não copia para o Google Sheets.
+  "triggers": { "crons": [] },
+
+  "env": {
+    // ==========================================================================
+    // AMBIENTE DE TESTES (isolado da produção)
+    // Publicado com: npx wrangler deploy --env teste
+    //   Worker próprio:  acar-diagnostico-v2-teste
+    //   Banco próprio:   acar-db-teste (nunca o "acar-db" de produção nem o do projeto antigo)
+    //   Captação: ligada SÓ neste Worker, pela variável CAPTACAO_ATIVA=true criada no
+    //   painel dele (Settings → Variables and Secrets). A produção não é afetada.
+    // ==========================================================================
+    "teste": {
+      "name": "acar-diagnostico-v2-teste",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "acar-db-teste",
+          "database_id": "e558e7ba-6978-4147-94b9-bbd7e4910907",   // acar-db-teste (criado em 18/12/2026)
+          "migrations_dir": "migrations"
+        }
+      ],
+      "workers_dev": true,
+      "preview_urls": false,
+      "triggers": { "crons": [] }
+    },
+
+    // ==========================================================================
+    // PRODUÇÃO · NÃO PUBLICAR antes da autorização
+    // Publicado SÓ com: npx wrangler deploy --env producao
+    //   Worker: acar-diagnostico-v2 · Banco: acar-db
+    //   O database_id é preenchido DEPOIS de criar o banco "acar-db" no painel
+    //   (Storage & Databases → D1 → acar-db → copiar o "Database ID").
+    //   Enquanto estiver "PREENCHER...", a publicação de produção é recusada pela
+    //   Cloudflare (erro 10021): trava de segurança intencional.
+    // ==========================================================================
+    "producao": {
+      "name": "acar-diagnostico-v2",
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "acar-db",
+          "database_id": "PREENCHER-DEPOIS-DE-CRIAR-O-BANCO-acar-db",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "workers_dev": true,
+      "preview_urls": false,
+      // Reenvio automático para o Google Sheets a cada 10 minutos (src/lib/sincronizar.js).
+      "triggers": { "crons": ["*/10 * * * *"] }
+    }
+  }
+}

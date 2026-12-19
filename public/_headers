@@ -1,0 +1,10 @@
+# Cabeçalhos de segurança para os arquivos estáticos (public/).
+# As respostas geradas pelo Worker (API e /ferramenta/) recebem os mesmos
+# cabeçalhos diretamente em src/lib/http.js.
+# Fase de testes: X-Robots-Tag impede indexação. Remover somente na publicação definitiva.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  X-Robots-Tag: noindex, nofollow

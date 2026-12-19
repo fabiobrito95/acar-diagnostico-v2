@@ -1,0 +1,4 @@
+# Fase de testes: nenhuma página deve ser indexada.
+# Revisar somente na publicação definitiva, com domínio próprio.
+User-agent: *
+Disallow: /

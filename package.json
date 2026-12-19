@@ -1,0 +1,36 @@
+{
+  "name": "acar-diagnostico-v2",
+  "version": "0.5.0",
+  "private": true,
+  "description": "ACAR™ Diagnóstico v2: landing, captura de leads (Cloudflare D1) e acesso à ferramenta. Projeto independente do acar-landing-page.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "dev:local": "wrangler d1 migrations apply DB --local && wrangler dev --var CAPTACAO_ATIVA:true --var AMBIENTE_LOCAL:true",
+    "db:migrar:local": "wrangler d1 migrations apply DB --local",
+    "db:tabelas:local": "wrangler d1 execute DB --local --command \"SELECT name FROM sqlite_master WHERE type='table' ORDER BY name\"",
+    "verificar": "node scripts/verificar-config.mjs && node scripts/verificar-base.mjs && node scripts/verificar-cadastro.mjs && node scripts/verificar-sheets.mjs && node scripts/verificar-landing.mjs && node scripts/verificar-ferramenta.mjs && node scripts/verificar-jornada.mjs && node scripts/verificar-pixel.mjs && node scripts/verificar-funil.mjs",
+    "verificar:base": "node scripts/verificar-base.mjs",
+    "verificar:cadastro": "node scripts/verificar-cadastro.mjs",
+    "verificar:sheets": "node scripts/verificar-sheets.mjs",
+    "verificar:funil": "node scripts/verificar-funil.mjs",
+    "verificar:pixel": "node scripts/verificar-pixel.mjs",
+    "verificar:landing": "node scripts/verificar-landing.mjs",
+    "verificar:ferramenta": "node scripts/verificar-ferramenta.mjs",
+    "gerar:motor": "node scripts/gerar-motor.mjs",
+    "verificar:jornada": "node scripts/verificar-jornada.mjs",
+    "gerar:previa": "node scripts/gerar-previa.mjs",
+    "verificar:config": "node scripts/verificar-config.mjs",
+    "publicar:teste:simulacao": "wrangler deploy --dry-run --env teste"
+  },
+  "dependencies": {
+    "libphonenumber-js": "1.13.18"
+  },
+  "devDependencies": {
+    "playwright-core": "1.63.0",
+    "wrangler": "4.175.0"
+  }
+}
