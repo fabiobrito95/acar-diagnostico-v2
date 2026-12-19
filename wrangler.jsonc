@@ -13,15 +13,17 @@
 //   - "teste"    → npx wrangler deploy --env teste     (comando oficial do teste)
 //   - "producao" → npx wrangler deploy --env producao  (SÓ depois de criar o acar-db
 //                  e preencher o database_id abaixo, com autorização)
-//   - d1_databases e triggers NÃO são herdados entre ambientes: cada ambiente
-//     declara os seus. O ambiente de teste nunca vê o "acar-db".
+//   - d1_databases NÃO é herdado: cada ambiente declara o seu banco. O ambiente de
+//     teste nunca vê o "acar-db".
+//   - triggers (agendamento) É herdado da configuração principal: por isso a produção
+//     declara "crons": [] explicitamente, para não receber o cron do teste.
 // ============================================================================
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
 
   // ---------- Configuração principal = TESTE ----------
-  // Nome do Worker de teste (endereço acar-diagnostico-v2-teste.<conta>.workers.dev)
-  "name": "acar-diagnostico-v2-teste",
+  // Worker de teste JÁ EXISTENTE no painel: acar-diagnostico-v2 (ligado ao banco acar-db-teste).
+  "name": "acar-diagnostico-v2",
 
   // Ponto de entrada do servidor: roteador em src/worker.js (herdado pelos ambientes)
   "main": "src/worker.js",
@@ -59,20 +61,21 @@
   // Logs do Worker. O código registra apenas códigos técnicos, nunca dados pessoais.
   "observability": { "enabled": true },
 
-  // Teste sem agendamento: este ambiente não copia para o Google Sheets.
-  "triggers": { "crons": [] },
+  // Teste: reenvio automático para o Google Sheets a cada 10 minutos (src/lib/sincronizar.js),
+  // aprovado em 19/12/2026. Sem os secrets do Google, cada rodada só registra "nao_configurado".
+  "triggers": { "crons": ["*/10 * * * *"] },
 
   "env": {
     // ==========================================================================
     // AMBIENTE DE TESTES (isolado da produção)
     // Publicado com: npx wrangler deploy --env teste
-    //   Worker próprio:  acar-diagnostico-v2-teste
+    //   Worker:          acar-diagnostico-v2 (o Worker existente no painel)
     //   Banco próprio:   acar-db-teste (nunca o "acar-db" de produção nem o do projeto antigo)
     //   Captação: ligada SÓ neste Worker, pela variável CAPTACAO_ATIVA=true criada no
     //   painel dele (Settings → Variables and Secrets). A produção não é afetada.
     // ==========================================================================
     "teste": {
-      "name": "acar-diagnostico-v2-teste",
+      "name": "acar-diagnostico-v2",
       "d1_databases": [
         {
           "binding": "DB",
@@ -83,7 +86,8 @@
       ],
       "workers_dev": true,
       "preview_urls": false,
-      "triggers": { "crons": [] }
+      // Reenvio automático para o Google Sheets a cada 10 minutos (aprovado em 19/12/2026).
+      "triggers": { "crons": ["*/10 * * * *"] }
     },
 
     // ==========================================================================
@@ -107,8 +111,10 @@
       ],
       "workers_dev": true,
       "preview_urls": false,
-      // Reenvio automático para o Google Sheets a cada 10 minutos (src/lib/sincronizar.js).
-      "triggers": { "crons": ["*/10 * * * *"] }
+      // Produção SEM agendamento automático neste momento (decisão de 19/12/2026).
+      // A lista vazia é obrigatória: "triggers" é herdado da configuração principal, e sem
+      // esta linha a produção herdaria o cron */10 do teste.
+      "triggers": { "crons": [] }
     }
   }
 }
