@@ -72,6 +72,13 @@
     // A cópia é uma página nova: sem animações (começariam invisíveis) e sem transições.
     partes.push("*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}");
     partes.push("html,body{background:" + FUNDO + "!important;overflow:visible!important;height:auto!important}");
+    // Safari/WebKit: o html2canvas recria os pseudo-elementos com o estilo da TELA; o brilho de fundo
+    // do body (escondido na impressão) aparecia como um retângulo claro no topo do PDF.
+    partes.push("body>html2canvaspseudoelement{display:none!important}");
+    // Safari/WebKit: o gráfico (SVG) conta com a largura própria dele na hora de dividir as colunas,
+    // e o cartão "Desempenho ao longo do período" saía cortado à direita. Os cartões com gráfico
+    // passam a poder encolher (como o Chrome já faz); os demais mantêm a largura do conteúdo.
+    partes.push(".two>:has(svg.chart),.res-side>:has(svg.chart),.charts3>*{min-width:0}svg.chart{max-width:100%}");
     return partes.join("\n");
   }
 
