@@ -1,0 +1,27 @@
+# Modelo de variáveis para testes LOCAIS (npx wrangler dev).
+# Copie para um arquivo chamado .dev.vars (já ignorado pelo Git) e preencha.
+# Em produção, estes valores NÃO ficam em arquivo: são cadastrados no painel
+# do Cloudflare (Workers & Pages → acar-diagnostico-v2 → Settings → Variables and Secrets).
+
+# Trava de segurança da captação de leads.
+# Enquanto não for "true", POST /api/v2/lead recusa qualquer cadastro.
+# Só deve virar "true" em produção depois de definidos política de privacidade e consentimento.
+CAPTACAO_ATIVA="false"
+
+# Google Sheets (cópia dos dados). Usados a partir da Etapa 3.
+# Conta de serviço NOVA e exclusiva do ACAR. Nunca reutilizar a do projeto antigo.
+GOOGLE_SERVICE_ACCOUNT_EMAIL=""
+GOOGLE_PRIVATE_KEY=""
+GOOGLE_SHEET_ID=""
+
+# SOMENTE para os testes automáticos: desvia as chamadas do Google para um servidor
+# de testes no próprio computador. O código ignora qualquer endereço que não seja
+# http://127.0.0.1 ou http://localhost. NUNCA cadastrar em produção.
+# GOOGLE_ENDPOINT_TESTE="http://127.0.0.1:9123"
+
+# Área administrativa (/admin): senha de acesso. Mínimo de 20 caracteres; sem ela, a área fica desativada.
+# No Worker publicado, cadastrar como SECRET (tipo "Secret", nunca texto simples) no painel:
+#   Workers & Pages → acar-diagnostico-v2 → Settings → Variables and Secrets → Add → Secret → ADMIN_SENHA
+# ou pelo terminal: npx wrangler secret put ADMIN_SENHA --env teste  (Worker acar-diagnostico-v2)
+# Nunca colocar a senha real no código, no GitHub ou em mensagens.
+ADMIN_SENHA=""

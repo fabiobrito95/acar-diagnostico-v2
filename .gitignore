@@ -1,0 +1,17 @@
+# Dependências e arquivos locais do Wrangler
+node_modules/
+.wrangler/
+
+# Variáveis e credenciais locais: NUNCA versionar
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+.env
+.env.*
+*.json.key
+service-account*.json
+*-credentials.json
+
+# Sistema
+.DS_Store
+Thumbs.db
