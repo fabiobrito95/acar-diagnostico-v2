@@ -18,6 +18,18 @@
                                     (iPhone: "Salvar em Arquivos"), quando disponível
          · Baixar PDF              → download do arquivo
          · Abrir PDF               → abre o PDF em nova aba (visualizador do sistema)
+     Ajuste de 22/12/2026 (entrega no celular, testada em aparelhos reais):
+       - iPhone/iPad: o Safari não faz download direto de um arquivo gerado na página
+         (o link "Baixar" só abria a tela de visualização). Lá o caminho confiável é a
+         folha de compartilhamento → "Salvar em Arquivos". Por isso, no iOS, o botão
+         principal é "Salvar ou compartilhar" e "Baixar PDF" não aparece. Sem
+         compartilhamento de arquivos (iOS antigo), "Abrir PDF" vira o principal.
+       - Android: "Baixar PDF" passa a ser o botão principal; o toque confirma no
+         próprio painel que o download começou e onde o arquivo fica.
+       - Os avisos agora aparecem dentro do painel (o aviso da página ficava atrás dele).
+       - Navegador dentro de outro app (Instagram, Facebook, Messenger, TikTok etc.):
+         esses navegadores costumam bloquear downloads; o painel orienta a abrir a
+         página no Chrome ou no Safari.
    Bibliotecas (carregadas só no clique, da própria pasta /ferramenta/vendor/):
      html2canvas-pro 2.6.9 (MIT) e jsPDF 4.2.1 (MIT).
    ========================================================================== */
@@ -235,7 +247,12 @@
     var ua = navigator.userAgent || "";
     return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   }
+  function navegadorInterno() {
+    return /FBAN|FBAV|FB_IAB|FBIOS|Instagram|Messenger|musical_ly|TikTok|BytedanceWebview|Snapchat|Line\//i.test(navigator.userAgent || "");
+  }
   function avisar(msg) { if (typeof window.toast === "function") window.toast(msg); }
+  // Aviso dentro do painel do PDF (o aviso da página fica por trás do painel aberto).
+  function status(p, msg) { var el = p && p.querySelector('[data-pdf="status"]'); if (el) { el.textContent = msg || ""; el.style.display = msg ? "" : "none"; } }
   function tamanho(b) { return b < 1048576 ? Math.max(1, Math.round(b / 1024)) + " KB" : (b / 1048576).toFixed(1).replace(".", ",") + " MB"; }
 
   function baixar(url, nome) {
@@ -258,6 +275,7 @@
       p.setAttribute("role", "dialog"); p.setAttribute("aria-modal", "true"); p.setAttribute("aria-labelledby", "acarPdfTitulo");
       p.innerHTML = '<div class="card"><h3 id="acarPdfTitulo">Seu PDF está pronto</h3><p data-pdf="info"></p>' +
         '<p data-pdf="dica" style="margin-top:8px"></p>' +
+        '<p data-pdf="status" role="status" aria-live="polite" style="display:none;margin-top:10px;color:#F4DEB6;font-weight:600"></p>' +
         '<div class="nav" style="flex-wrap:wrap;gap:10px;margin-top:16px">' +
         '<button class="btn btn-primary" type="button" data-pdf="compartilhar">Compartilhar ou salvar</button>' +
         '<a class="btn btn-primary" data-pdf="baixar">Baixar PDF</a>' +
@@ -269,13 +287,24 @@
       p.querySelector('[data-pdf="compartilhar"]').addEventListener("click", function () {
         var arq = p._arquivo;
         if (!arq) return;
+        status(p, "");
         navigator.share({ files: [arq], title: arq.name }).then(function () {
           avisar("PDF compartilhado.");
           fecharPainel();
         }).catch(function (e) {
           if (e && e.name === "AbortError") return;   // o usuário fechou a folha de compartilhamento
-          avisar('Não foi possível compartilhar. O PDF continua pronto: use "Baixar PDF" ou "Abrir PDF".');
+          var msg = ehIOS()
+            ? 'Não foi possível compartilhar. O PDF continua pronto: use "Abrir PDF" e o botão de compartilhar do Safari.'
+            : 'Não foi possível compartilhar. O PDF continua pronto: use "Baixar PDF" ou "Abrir PDF".';
+          avisar(msg); status(p, msg);
         });
+      });
+      // Android e demais: o toque no link (href = arquivo, atributo download) inicia o download
+      // pelo próprio navegador; aqui só confirmamos no painel.
+      p.querySelector('[data-pdf="baixar"]').addEventListener("click", function () {
+        status(p, navegadorInterno()
+          ? 'Se o download não começar, abra esta página no Chrome (menu ⋮ → "Abrir no navegador") e gere o PDF novamente.'
+          : 'Download iniciado. O arquivo fica na pasta Downloads (ou nas notificações do celular).');
       });
       document.addEventListener("keydown", function (e) { if (e.key === "Escape") fecharPainel(); });
     }
@@ -283,17 +312,27 @@
     try { arquivo = new File([res.blob], res.nome, { type: "application/pdf" }); } catch (e) { arquivo = null; }
     var podeCompartilhar = !!(arquivo && navigator.canShare && navigator.share && navigator.canShare({ files: [arquivo] }));
     p._arquivo = podeCompartilhar ? arquivo : null;
+    var ios = ehIOS(), interno = navegadorInterno();
     p.querySelector('[data-pdf="info"]').textContent = res.nome + " · " + res.paginas + (res.paginas === 1 ? " página · " : " páginas · ") + tamanho(res.blob.size);
-    p.querySelector('[data-pdf="dica"]').textContent = ehIOS()
-      ? (podeCompartilhar ? 'Toque em "Compartilhar ou salvar" e escolha "Salvar em Arquivos".' : 'Toque em "Abrir PDF" e use o botão de compartilhar para salvar em Arquivos.')
-      : "Escolha como prefere guardar o relatório.";
-    p.querySelector('[data-pdf="compartilhar"]').style.display = podeCompartilhar ? "" : "none";
+    p.querySelector('[data-pdf="dica"]').textContent = interno
+      ? 'Este navegador, aberto dentro de outro aplicativo, pode bloquear downloads. Se o PDF não for salvo, toque no menu (⋮ ou •••), escolha "Abrir no navegador" e gere o PDF novamente.'
+      : ios
+        ? (podeCompartilhar ? 'No iPhone, o PDF é salvo pelo menu de compartilhar: toque em "Salvar ou compartilhar" e escolha "Salvar em Arquivos".' : 'Toque em "Abrir PDF" e use o botão de compartilhar para salvar em Arquivos.')
+        : 'Toque em "Baixar PDF" para salvar o arquivo no celular.' + (podeCompartilhar ? ' Para enviar por WhatsApp ou e-mail, use "Compartilhar".' : '');
+    status(p, "");
+    var compEl = p.querySelector('[data-pdf="compartilhar"]');
+    compEl.style.display = podeCompartilhar ? "" : "none";
+    compEl.textContent = ios ? "Salvar ou compartilhar" : "Compartilhar";
+    compEl.className = ios ? "btn btn-primary" : "btn btn-secondary";
     var baixarEl = p.querySelector('[data-pdf="baixar"]');
     baixarEl.href = url; baixarEl.setAttribute("download", res.nome);
-    baixarEl.className = podeCompartilhar ? "btn btn-secondary" : "btn btn-primary";
-    p.querySelector('[data-pdf="abrir"]').href = url;
+    baixarEl.className = "btn btn-primary";
+    baixarEl.style.display = ios ? "none" : "";   // iOS: o Safari não baixa direto (ver o cabeçalho)
+    var abrirEl = p.querySelector('[data-pdf="abrir"]');
+    abrirEl.href = url;
+    abrirEl.className = ios && !podeCompartilhar ? "btn btn-primary" : "btn btn-secondary";
     p.classList.add("show");
-    var foco = p.querySelector(podeCompartilhar ? '[data-pdf="compartilhar"]' : '[data-pdf="baixar"]');
+    var foco = p.querySelector(ios ? (podeCompartilhar ? '[data-pdf="compartilhar"]' : '[data-pdf="abrir"]') : '[data-pdf="baixar"]');
     try { foco.focus({ preventScroll: true }); } catch (e) { /* ignora */ }
   }
 
