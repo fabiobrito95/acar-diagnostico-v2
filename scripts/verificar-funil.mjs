@@ -199,15 +199,101 @@ try {
   record(W, "10. Diagnóstico concluído (resultado salvo no D1)", strr === 200 && d1(`SELECT count(*) AS n FROM resultados WHERE lead_id = ${q(lead.id)}`)[0].n === 1, `HTTP ${strr}`);
   record(W, "11. Devolutiva em /ferramenta/devolutiva", devol && caminho(p) === "/ferramenta/devolutiva", caminho(p));
 
-  // 12. PDF
+  // 12. PDF (arquivo real gerado no navegador; ver public/ferramenta/pdf.js)
+  const Z = "Z. PDF";
+  const apiDurantePdf = [];
+  const contaApi = (r) => { if (new URL(r.url()).pathname.startsWith("/api/")) apiDurantePdf.push(r.method() + " " + new URL(r.url()).pathname); };
   await p.evaluate(() => { window.__impressoes = 0; window.print = () => { window.__impressoes++; }; });
-  await p.click('[data-print="pdf"]'); await esperar(1200);
-  const imprimiu = await p.evaluate(() => window.__impressoes);
-  await p.emulateMedia({ media: "print" });
-  const pdf = await p.pdf({ format: "A4", printBackground: true });
-  await p.emulateMedia({ media: "screen" });
-  const paginasPdf = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
-  record(W, "12. Salvar em PDF: abre a impressão do navegador e o relatório gera um PDF válido", imprimiu === 1 && pdf.slice(0, 5).toString() === "%PDF-" && paginasPdf >= 1, `janela de impressão ${imprimiu}x · PDF ${Math.round(pdf.length / 1024)} KB, ${paginasPdf} página(s)`);
+  await p.click('[data-print="light"]'); await esperar(400);
+  record(Z, "Imprimir relatório continua abrindo a impressão do navegador (sem mudança)", (await p.evaluate(() => window.__impressoes)) === 1, "window.print 1x");
+  await p.evaluate(() => { window.__impressoes = 0; });
+  const resultadosAntes = d1(`SELECT count(*) AS n FROM resultados`)[0].n, leadsAntes = d1(`SELECT count(*) AS n FROM leads`)[0].n;
+  p.on("request", contaApi);
+  const baixa = p.waitForEvent("download", { timeout: 120000 });
+  const inicioPdf = Date.now();
+  await p.click('[data-print="pdf"]');
+  const durante = await p.evaluate(() => { const b = document.querySelector('[data-print="pdf"]'); return { t: b.textContent, d: b.disabled, busy: b.getAttribute("aria-busy") }; });
+  const arqPdf = await baixa; const ms = Date.now() - inicioPdf;
+  const bytes = readFileSync(await arqPdf.path());
+  await esperar(500);
+  p.off("request", contaApi);
+  const aposPdf = await p.evaluate(() => { const b = document.querySelector('[data-print="pdf"]'); return { t: b.textContent, d: b.disabled, toast: document.getElementById("toast").textContent }; });
+  const paginasPdf = (bytes.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
+  const texto = bytes.toString("latin1");
+  record(W, "12. Salvar em PDF: gera e baixa um arquivo PDF real no computador", bytes.slice(0, 5).toString() === "%PDF-" && paginasPdf >= 3 && bytes.length > 100000 && arqPdf.suggestedFilename() === "Diagnostico-ACAR-Clinica-Funil.pdf",
+    `${arqPdf.suggestedFilename()} · ${paginasPdf} páginas · ${Math.round(bytes.length / 1024)} KB · ${(ms / 1000).toFixed(1)} s`);
+  record(Z, "Páginas A4 com o relatório como imagem nítida (JPEG em 2x)", /\/MediaBox\s*\[0 0 595\.\d+ 841\.\d+\]/.test(texto) && /\/Filter\s*\/DCTDecode/.test(texto) && /\/Width 1436/.test(texto), "A4 · 1436 px de largura");
+  record(Z, "Botão em carregamento durante a geração e restaurado no fim", durante.t === "Gerando PDF…" && durante.d === true && durante.busy === "true" && aposPdf.t === "Salvar em PDF" && aposPdf.d === false, `${durante.t} → ${aposPdf.t}`);
+  record(Z, "Aviso de sucesso só depois do arquivo pronto", aposPdf.toast === "PDF gerado: Diagnostico-ACAR-Clinica-Funil.pdf. Confira a pasta de downloads.", aposPdf.toast);
+  record(Z, "Salvar em PDF não abre mais a janela de impressão", (await p.evaluate(() => window.__impressoes)) === 0, "window.print 0x");
+  record(Z, "Gerar o PDF não chama a API nem cria cadastro ou diagnóstico", apiDurantePdf.length === 0 && d1(`SELECT count(*) AS n FROM resultados`)[0].n === resultadosAntes && d1(`SELECT count(*) AS n FROM leads`)[0].n === leadsAntes, apiDurantePdf.join(", ") || "nenhuma chamada");
+  record(Z, "Página da tela não muda (cópia invisível usada só para o PDF)", await p.evaluate(() => !document.documentElement.classList.contains("acar-pdf") && !document.querySelector("style[data-acar-pdf]") && !document.body.classList.contains("print-light")), "sem resíduos");
+  // Celular: painel com ações tocadas pelo próprio usuário
+  for (const [rot, ua, vp] of [["iPhone (emulação)", "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1", { width: 390, height: 844 }],
+                               ["Android (emulação)", "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36", { width: 412, height: 915 }]]) {
+    const cm = await novoContexto({ viewport: vp, isMobile: true, hasTouch: true, userAgent: ua, storageState: await ctx.storageState() });
+    await cm.addInitScript(() => { navigator.canShare = (d) => !!(d && d.files && d.files.length); navigator.share = async (d) => { window.__share = d.files.map((f) => [f.name, f.type, f.size]); }; });
+    const m = await cm.newPage(); m.on("pageerror", (e) => errosJs.push(rot + ": " + e.message));
+    await m.goto(BASE + "/ferramenta/devolutiva", { waitUntil: "load" }); await m.waitForSelector(".res-head");
+    await m.tap('[data-print="pdf"]');
+    const abriu = await m.waitForSelector("#acarPdfPainel.show", { timeout: 120000 }).then(() => true).catch(() => false);
+    const info = abriu ? await m.evaluate(() => ({ info: document.querySelector('[data-pdf="info"]').textContent, dica: document.querySelector('[data-pdf="dica"]').textContent, abrir: document.querySelector('[data-pdf="abrir"]').getAttribute("href") || "" })) : {};
+    record(Z, `${rot}: painel "Seu PDF está pronto" com nome, páginas e tamanho`, abriu && /^Diagnostico-ACAR-Clinica-Funil\.pdf · \d+ páginas · [\d,]+ (KB|MB)$/.test(info.info) && info.abrir.startsWith("blob:"), info.info || "painel não abriu");
+    await m.tap('[data-pdf="compartilhar"]'); await esperar(400);
+    const sh = await m.evaluate(() => window.__share || null);
+    record(Z, `${rot}: Compartilhar envia o arquivo PDF à folha do sistema`, !!sh && sh[0][0] === "Diagnostico-ACAR-Clinica-Funil.pdf" && sh[0][1] === "application/pdf" && sh[0][2] > 100000, sh ? sh[0].join(" · ") : "não chamado");
+    await m.tap('[data-print="pdf"]'); await m.waitForSelector("#acarPdfPainel.show", { timeout: 120000 });
+    const dm = m.waitForEvent("download", { timeout: 20000 }); await m.tap('[data-pdf="baixar"]');
+    const dd = await dm.catch(() => null); const bb = dd ? readFileSync(await dd.path()) : Buffer.alloc(0);
+    record(Z, `${rot}: Baixar PDF entrega o arquivo`, !!dd && bb.slice(0, 5).toString() === "%PDF-" && dd.suggestedFilename() === "Diagnostico-ACAR-Clinica-Funil.pdf", dd ? `${dd.suggestedFilename()} · ${Math.round(bb.length / 1024)} KB` : "sem download");
+    const aba = cm.waitForEvent("page", { timeout: 10000 }).catch(() => null); await m.tap('[data-pdf="abrir"]');
+    record(Z, `${rot}: Abrir PDF abre o arquivo em nova aba`, !!(await aba), "nova aba");
+    await cm.close();
+  }
+  // Compartilhamento nativo: cancelamento, erro e aparelho sem compartilhamento de arquivos (emulação)
+  const iosUA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1";
+  for (const [rot, init] of [
+    ["cancelado pelo usuário", () => { navigator.canShare = () => true; navigator.share = async () => { throw new DOMException("cancelado", "AbortError"); }; }],
+    ["recusado pelo sistema", () => { navigator.canShare = () => true; navigator.share = async () => { throw new DOMException("negado", "NotAllowedError"); }; }],
+    ["indisponível no aparelho", () => { navigator.canShare = () => false; }]]) {
+    const cs = await novoContexto({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, userAgent: iosUA, storageState: await ctx.storageState() });
+    await cs.addInitScript(init);
+    const m = await cs.newPage();
+    await m.goto(BASE + "/ferramenta/devolutiva", { waitUntil: "load" }); await m.waitForSelector(".res-head");
+    await m.tap('[data-print="pdf"]'); await m.waitForSelector("#acarPdfPainel.show", { timeout: 120000 });
+    const vis = await m.evaluate(() => getComputedStyle(document.querySelector('[data-pdf="compartilhar"]')).display !== "none");
+    if (vis) { await m.evaluate(() => { document.getElementById("toast").textContent = ""; }); await m.tap('[data-pdf="compartilhar"]'); await esperar(500); }
+    const est = await m.evaluate(() => ({ painel: !!document.querySelector("#acarPdfPainel.show"), toast: document.getElementById("toast").textContent, baixar: document.querySelector('[data-pdf="baixar"]').className, dica: document.querySelector('[data-pdf="dica"]').textContent, href: document.querySelector('[data-pdf="baixar"]').getAttribute("href") || "" }));
+    const okCaso = rot === "cancelado pelo usuário" ? vis && est.painel && est.toast === ""
+      : rot === "recusado pelo sistema" ? vis && est.painel && /O PDF continua pronto/.test(est.toast)
+      : !vis && est.painel && /btn-primary/.test(est.baixar) && /Abrir PDF/.test(est.dica);
+    record(Z, `iPhone (emulação), compartilhamento ${rot}: painel continua aberto com Baixar PDF e Abrir PDF`, okCaso && est.href.startsWith("blob:"), est.toast || est.dica);
+    await cs.close();
+  }
+  // Aparelho com pouca memória: um desenho de várias páginas é recusado → refaz página por página
+  const cmem = await novoContexto({ storageState: await ctx.storageState(), acceptDownloads: true });
+  await cmem.addInitScript(() => {
+    let atual; window.__recusados = 0;
+    Object.defineProperty(window, "html2canvas", { configurable: true,
+      get() { return atual; },
+      set(v) { atual = typeof v === "function" ? (el, o) => (o && o.height > 1100 ? (window.__recusados++, Promise.reject(new Error("limite"))) : v(el, o)) : v; } });
+  });
+  const pm = await cmem.newPage();
+  await pm.goto(BASE + "/ferramenta/devolutiva", { waitUntil: "load" }); await pm.waitForSelector(".res-head");
+  const dmem = pm.waitForEvent("download", { timeout: 120000 }); await pm.click('[data-print="pdf"]');
+  const amem = await dmem.catch(() => null); const bmem = amem ? readFileSync(await amem.path()) : Buffer.alloc(0);
+  const pgMem = (bmem.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;
+  record(Z, "Pouca memória no aparelho: refaz página por página e entrega o mesmo número de páginas", !!amem && pgMem === paginasPdf && (await pm.evaluate(() => window.__recusados)) > 0, `${pgMem} páginas · ${await pm.evaluate(() => window.__recusados)} desenho(s) grande(s) recusado(s)`);
+  await cmem.close();
+  // Falha: biblioteca indisponível → aviso claro, botão volta, nada de mensagem de sucesso
+  const cf = await novoContexto({ storageState: await ctx.storageState() });
+  await cf.route(/\/ferramenta\/vendor\/jspdf/, (r) => r.abort());
+  const f = await cf.newPage();
+  await f.goto(BASE + "/ferramenta/devolutiva", { waitUntil: "load" }); await f.waitForSelector(".res-head");
+  await f.click('[data-print="pdf"]'); await esperar(2500);
+  const ef = await f.evaluate(() => ({ t: document.querySelector('[data-print="pdf"]').textContent, d: document.querySelector('[data-print="pdf"]').disabled, toast: document.getElementById("toast").textContent, painel: !!document.querySelector("#acarPdfPainel.show") }));
+  record(Z, "Falha ao preparar o PDF: orientação para tentar de novo, sem aviso de sucesso", /Não foi possível preparar o PDF/.test(ef.toast) && ef.t === "Salvar em PDF" && ef.d === false && !ef.painel, ef.toast);
+  await cf.close();
 
   // 13. Atualizar: sessão e resultado
   const leadAntes = conta(ctx, "Lead");

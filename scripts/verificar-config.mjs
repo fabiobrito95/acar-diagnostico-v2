@@ -31,7 +31,7 @@ function wrangler(args, envExtra = {}) {
   try { return { ok: true, out: execFileSync(WRANGLER, args, { cwd: ROOT, env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }) }; }
   catch (e) { return { ok: false, out: String(e.stdout || "") + String(e.stderr || "") }; }
 }
-const CI = { CI: "true", WORKERS_CI: "1", WRANGLER_CI_OVERRIDE_NAME: "acar-diagnostico-v2-teste" };
+const CI = { CI: "true", WORKERS_CI: "1", WRANGLER_CI_OVERRIDE_NAME: "acar-diagnostico-v2" };
 const limpa = (t) => t.replace(/\x1b\[[0-9;]*m/g, "");
 const bancos = (t) => [...limpa(t).matchAll(/env\.DB \(([^)]+)\)/g)].map((m) => m[1]);
 
@@ -55,14 +55,14 @@ const cfg = JSON.parse(semComentarios(cfgTexto));
 const t = cfg.env && cfg.env.teste;
 const pr = cfg.env && cfg.env.producao;
 // Correção do erro 10021 (18/12/2026): a configuração principal (sem --env) é a de TESTE.
-record(G, "Configuração principal (sem --env) = teste: Worker acar-diagnostico-v2-teste, só o banco acar-db-teste, sem agendamento",
-  cfg.name === "acar-diagnostico-v2-teste" && cfg.d1_databases.length === 1 && cfg.d1_databases[0].binding === "DB" && cfg.d1_databases[0].database_name === "acar-db-teste" && cfg.d1_databases[0].database_id === ID_TESTE && JSON.stringify(cfg.triggers.crons) === "[]" && !/acar-db"/.test(JSON.stringify(cfg.d1_databases)),
+record(G, "Configuração principal (sem --env) = teste: Worker acar-diagnostico-v2, só o banco acar-db-teste, reenvio a cada 10 min",
+  cfg.name === "acar-diagnostico-v2" && cfg.d1_databases.length === 1 && cfg.d1_databases[0].binding === "DB" && cfg.d1_databases[0].database_name === "acar-db-teste" && cfg.d1_databases[0].database_id === ID_TESTE && JSON.stringify(cfg.triggers.crons) === '["*/10 * * * *"]' && !/acar-db"/.test(JSON.stringify(cfg.d1_databases)),
   `${cfg.name} · ${cfg.d1_databases.map((d) => d.database_name).join(", ")}`);
-record(G, "Produção só em --env producao: Worker acar-diagnostico-v2, banco acar-db (ID ainda não preenchido, sem alteração) e agendamento de 10 min",
-  !!pr && pr.name === "acar-diagnostico-v2" && pr.d1_databases.length === 1 && pr.d1_databases[0].binding === "DB" && pr.d1_databases[0].database_name === "acar-db" && pr.d1_databases[0].database_id === "PREENCHER-DEPOIS-DE-CRIAR-O-BANCO-acar-db" && JSON.stringify(pr.triggers.crons) === '["*/10 * * * *"]',
+record(G, "Produção só em --env producao: Worker acar-diagnostico-v2, banco acar-db (ID ainda não preenchido, sem alteração) e sem agendamento",
+  !!pr && pr.name === "acar-diagnostico-v2" && pr.d1_databases.length === 1 && pr.d1_databases[0].binding === "DB" && pr.d1_databases[0].database_name === "acar-db" && pr.d1_databases[0].database_id === "PREENCHER-DEPOIS-DE-CRIAR-O-BANCO-acar-db" && JSON.stringify(pr.triggers.crons) === "[]",
   pr ? `${pr.name} · ${pr.d1_databases[0].database_name}` : "sem env.producao");
-record(G, "Teste: Worker acar-diagnostico-v2-teste, banco acar-db-teste com o ID real, sem agendamento e sem variáveis", !!t && t.name === "acar-diagnostico-v2-teste" && t.d1_databases.length === 1 && t.d1_databases[0].binding === "DB" &&
-  t.d1_databases[0].database_name === "acar-db-teste" && t.d1_databases[0].database_id === ID_TESTE && JSON.stringify(t.triggers.crons) === "[]" && !t.vars, t ? `${t.name} · ${t.d1_databases[0].database_id}` : "sem env.teste");
+record(G, "Teste: Worker acar-diagnostico-v2, banco acar-db-teste com o ID real, reenvio a cada 10 min e sem variáveis", !!t && t.name === "acar-diagnostico-v2" && t.d1_databases.length === 1 && t.d1_databases[0].binding === "DB" &&
+  t.d1_databases[0].database_name === "acar-db-teste" && t.d1_databases[0].database_id === ID_TESTE && JSON.stringify(t.triggers.crons) === '["*/10 * * * *"]' && !t.vars, t ? `${t.name} · ${t.d1_databases[0].database_id}` : "sem env.teste");
 record(G, "Arquivos estáticos: pasta public; API, ferramenta e área administrativa passam pelo Worker", cfg.assets.directory === "./public" && JSON.stringify(cfg.assets.run_worker_first) === '["/api/*","/ferramenta","/ferramenta/*","/admin","/admin/*"]', cfg.assets.run_worker_first.join(", "));
 record(G, "Nenhuma variável, secret ou captação ligada no arquivo", !cfg.vars && !/CAPTACAO_ATIVA"\s*:|GOOGLE_PRIVATE_KEY"\s*:/.test(cfgTexto), "ok");
 record(G, "Node do build: .node-version 22 (Cloudflare usa 22.23.x, acima do mínimo 22.19 do Wrangler)", readFileSync(path.join(ROOT, ".node-version"), "utf8").trim() === "22", readFileSync(path.join(ROOT, ".node-version"), "utf8").trim());
@@ -71,7 +71,7 @@ record(G, "Node do build: .node-version 22 (Cloudflare usa 22.23.x, acima do mí
 const S = "Publicação simulada";
 const a = wrangler(["deploy", "--dry-run", "--env", "teste", "--outdir", path.join(ROOT, ".wrangler", "dry-teste")], CI);
 record(S, "Comando do painel (npx wrangler deploy --env teste): conclui e usa SÓ o banco acar-db-teste", a.ok && /--dry-run: exiting now/.test(a.out) && JSON.stringify(bancos(a.out)) === '["acar-db-teste"]', bancos(a.out).join(", ") || limpa(a.out).slice(-160));
-record(S, "Comando do painel: nome do Worker confere (sem aviso de nome diferente nem pull request automático)", a.ok && !/Failed to match Worker name/.test(a.out), "acar-diagnostico-v2-teste");
+record(S, "Comando do painel: nome do Worker confere (sem aviso de nome diferente nem pull request automático)", a.ok && !/Failed to match Worker name/.test(a.out), "acar-diagnostico-v2");
 const b = wrangler(["versions", "upload", "--dry-run", "--outdir", path.join(ROOT, ".wrangler", "dry-versoes")], { ...CI, CLOUDFLARE_ENV: "teste" });
 record(S, "Com CLOUDFLARE_ENV=teste no build, até o comando padrão de outros ramos usa o banco de teste", b.ok && JSON.stringify(bancos(b.out)) === '["acar-db-teste"]' && !/Failed to match Worker name/.test(b.out), bancos(b.out).join(", "));
 const c = wrangler(["versions", "upload", "--dry-run", "--outdir", path.join(ROOT, ".wrangler", "dry-versoes2")], CI);

@@ -20,10 +20,11 @@ e cópia dos dados para uma planilha **Google Sheets** exclusiva.
 | 2 | API de cadastro (`/api/v2/lead`), sessão (`/api/v2/sessao`) e acesso à `/ferramenta/` | **Concluída e aprovada** |
 | 3 | Cópia para o Google Sheets e reenvio agendado | **Concluída e aprovada** |
 | 4 | Landing integrada e pop-up de cadastro | **Concluída e aprovada** |
-| 5 | Ferramenta Diagnóstico ACAR integrada ao backend | **Concluída no ambiente local** (testes aprovados; nomes dos materiais aguardando aprovação) |
-| 6 | Política de privacidade com campos pendentes | Aguardando aprovação |
-| 7 | Testes completos em ambiente local | Aguardando aprovação |
-| 8 | Configuração no painel e testes em `workers.dev` | Aguardando autorização |
+| 5 | Ferramenta Diagnóstico ACAR integrada ao backend | **Concluída e publicada** (nomes dos materiais recomendados aguardando aprovação) |
+| 6 | Política de privacidade e texto de consentimento definitivos | **Pendente** (o consentimento gravado ainda é a versão `pendente-rascunho-1`) |
+| 7 | Testes completos em ambiente local | `npm run verificar` (9 baterias) |
+| 8 | Publicação | **Publicado por você** no Worker `acar-diagnostico-v2`, ligado ao banco **`acar-db-teste`**, no domínio `acar.brtagencia.com.br` |
+| 9 | Correção do "Salvar em PDF" no celular | Pronta e testada localmente · **aguardando autorização para publicar** |
 
 **Trava de segurança:** a captura de leads só funciona quando a variável
 `CAPTACAO_ATIVA` estiver igual a `"true"`. Ela **não** deve ser ativada em produção
@@ -124,14 +125,26 @@ Método incorreto responde `405` com o cabeçalho `Allow`.
 - Uma etapa ainda não liberada (ou a devolutiva antes de concluir) não abre pelo endereço: a ferramenta mostra onde o visitante parou e corrige o endereço.
 - Abrir `/ferramenta/` mostra onde o visitante parou, como antes.
 - Nenhum dado pessoal vai para os endereços. Com barra no fim, o endereço é redirecionado (308) para a versão sem barra. Endereço desconhecido dentro de `/ferramenta/` responde 404.
-- Implementação: `ACAR.rotas` em `public/ferramenta/integracao.js` e dois pontos de ligação na página (`go()` e a abertura). Motor, perguntas, pontuação, devolutiva e PDF não mudaram.
+- Implementação: `ACAR.rotas` em `public/ferramenta/integracao.js` e dois pontos de ligação na página (`go()` e a abertura). Motor, perguntas, pontuação e devolutiva não mudaram.
+
+### Salvar em PDF (corrigido em 21/12/2026)
+
+- **Antes:** o botão mostrava o aviso "escolha Salvar como PDF" e chamava `window.print()` 600 ms depois. No iPhone a impressão chamada fora do toque é ignorada (e navegadores dentro de apps não imprimem): ficava só o aviso, sem arquivo.
+- **Agora** (`public/ferramenta/pdf.js`): o botão gera um **arquivo PDF real** no navegador, com o mesmo visual da impressão (as regras `@media print` da página são aplicadas a uma cópia invisível do relatório), A4, margens de 10 mm, sem cortar cartões nem linhas de tabela entre páginas. Nada vai ao servidor: nenhum cadastro, diagnóstico ou chamada de API novo.
+  - **Computador:** download automático (`Diagnostico-ACAR-<negócio>.pdf`) e aviso "PDF gerado: <nome>. Confira a pasta de downloads.".
+  - **Celular/tablet:** painel "Seu PDF está pronto" (nome, páginas, tamanho) com **Compartilhar ou salvar** (folha do sistema; no iPhone, "Salvar em Arquivos"; aparece só quando o aparelho permite compartilhar arquivos), **Baixar PDF** e **Abrir PDF**. Os botões são tocados pelo próprio usuário, como o iOS exige.
+  - Botão em "Gerando PDF…" (desativado) durante o processo; aviso de sucesso só com o arquivo pronto; em caso de falha, orientação para tentar de novo.
+  - Aparelho com pouca memória: se um desenho de várias páginas for recusado, refaz página por página.
+- **Bibliotecas** (na própria pasta `public/ferramenta/vendor/`, carregadas só no clique, licença MIT): html2canvas-pro 2.6.9 e jsPDF 4.2.1.
+- O PDF é composto por imagens nítidas (2x) das páginas: o texto não é selecionável no arquivo.
+- **Imprimir relatório** (versão clara) continua usando a impressão do navegador, sem mudança.
 
 ### Área administrativa (`/admin`)
 
 - Lista os cadastros do D1 (mais recentes primeiro, 50 por página), com data de entrada (Brasília), nome, e-mail, WhatsApp, botão de origem e situação do diagnóstico (só cadastro, iniciou ou concluiu).
 - **Ver ficha** mostra todos os campos gravados (incluindo identificador do lead, consentimento e UTMs), o histórico (cadastro, novos acessos, início, conclusão) e os diagnósticos concluídos.
 - **Exportar CSV** baixa `leads-acar-AAAA-MM-DD.csv` (UTF-8 com BOM, separado por `;`, abre direto no Excel em português). Células que começam com `=`, `+`, `-` ou `@` recebem um apóstrofo para o Excel não tratá-las como fórmula; por isso o WhatsApp aparece como `'+55…`.
-- **Senha:** secret `ADMIN_SENHA` do Worker, com no mínimo 20 caracteres. Sem ele, a área responde "desativada" (503). Cadastrar no painel: Workers & Pages → `acar-diagnostico-v2-teste` → Settings → Variables and Secrets → Add → tipo **Secret** → nome `ADMIN_SENHA`. Ou: `npx wrangler secret put ADMIN_SENHA --env teste`. Para testar localmente, criar `.dev.vars` com `ADMIN_SENHA="..."` (arquivo ignorado pelo Git).
+- **Senha:** secret `ADMIN_SENHA` do Worker, com no mínimo 20 caracteres. Sem ele, a área responde "desativada" (503). Cadastrar no painel: Workers & Pages → `acar-diagnostico-v2` → Settings → Variables and Secrets → Add → tipo **Secret** → nome `ADMIN_SENHA`. Ou: `npx wrangler secret put ADMIN_SENHA --env teste`. Para testar localmente, criar `.dev.vars` com `ADMIN_SENHA="..."` (arquivo ignorado pelo Git).
 - **Proteções:** acesso por cookie `__Host-acar_admin` (HttpOnly, Secure, SameSite=Strict, 8 h), assinado com chave derivada da senha (trocar a senha encerra todos os acessos); comparação em tempo constante e espera fixa a cada senha errada; entrada só a partir do próprio site; páginas sem cache, sem indexação, sem JavaScript e sem incorporação em outros sites; conteúdo sempre escapado.
 - Recomendado como camada extra (configuração na conta Cloudflare, só com autorização): Cloudflare Access na rota `/admin*`, liberando só o seu e-mail.
 
@@ -548,6 +561,12 @@ Recomenda-se revisão jurídica.
 
 ## Configuração no painel (Etapa 8 — **não executar antes da autorização**)
 
+> **Atenção (21/12/2026):** o Worker `acar-diagnostico-v2` já está em uso com o banco de teste
+> `acar-db-teste` e o domínio `acar.brtagencia.com.br` (ver `GUIA-AMBIENTE-TESTE.md`). O roteiro abaixo
+> é para uma futura produção separada, com o banco `acar-db`. Antes de seguir, a produção precisa de
+> **outro nome de Worker** em `env.producao` (hoje também `acar-diagnostico-v2`); senão, publicar com
+> `--env producao` substituiria o Worker em uso. Nada disto foi executado.
+
 Tudo pode ser feito pelo navegador.
 
 1. **GitHub:** criar o repositório `acar-diagnostico-v2` e enviar os arquivos deste projeto
@@ -579,14 +598,16 @@ Tudo pode ser feito pelo navegador.
      **Não misturar os dois métodos:** o console não registra as migrações executadas, e o
      comando tentaria executá-las de novo.
 4. **Worker:** *Workers & Pages → Create → Import a repository* → `acar-diagnostico-v2`.
-   Nome do Worker: `acar-diagnostico-v2`. Comando de deploy: `npx wrangler deploy`.
+   Nome do Worker: o nome novo definido em `env.producao` (ver o aviso acima). Comando de deploy:
+   `npx wrangler deploy --env producao`.
 5. **Variável:** `CAPTACAO_ATIVA` = `false` (manter assim até as pendências legais).
 6. **Google Sheets:** criar uma planilha nova e uma conta de serviço nova e exclusiva do
    ACAR; compartilhar a planilha como Editor com o e-mail da conta de serviço; cadastrar os
    secrets `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY` e `GOOGLE_SHEET_ID`
    (*Worker → Settings → Variables and Secrets*, tipo **Secret**). Não cadastrar
-   `GOOGLE_ENDPOINT_TESTE`. O agendamento de 10 minutos é ativado pelo próprio deploy
-   (aparece em *Worker → Settings → Trigger Events*).
+   `GOOGLE_ENDPOINT_TESTE`. Em `env.producao` o agendamento está **desligado** (`"crons": []`,
+   decisão de 19/12/2026); ligá-lo exige alterar o `wrangler.jsonc`, com autorização. No Worker em uso
+   (`acar-diagnostico-v2` + `acar-db-teste`) o reenvio de 10 minutos está ligado.
 7. **Proteção (com domínio próprio):** regra de limite de requisições para `/api/v2/*`.
 
 ---
@@ -698,12 +719,12 @@ Resultado na Etapa 5 (instalação limpa, `npm run verificar`): **518 aprovados 
 | N. Acesso | 14 | Com acesso, os 10 botões vão direto à ferramenta sem novo cadastro; sem sessão, página e scripts bloqueados (303) e volta à landing com o pop-up aberto; cookie inválido apagado |
 | O. Sem erros | 2 | Nenhum erro de JavaScript, de console ou requisição com falha; logs sem dados pessoais |
 
-**Configuração · `verificar-config.mjs`** (12 testes): simula com `--dry-run`, e com as variáveis do
-Workers Builds, o comando do painel `npx wrangler deploy --env teste` (Worker `acar-diagnostico-v2-teste`,
-banco `acar-db-teste`, sem aviso de nome), confirma que a produção continua com `acar-db`, que todos os
-arquivos de `public/` entram no pacote e que as 4 migrações sobem em ordem num D1 vazio. Avisa que o
-comando padrão de outros ramos (`npx wrangler versions upload`, sem `--env`) usaria a configuração de
-produção, e comprova que a variável de build `CLOUDFLARE_ENV=teste` evita isso (ver `GUIA-AMBIENTE-TESTE.md`).
+**Configuração · `verificar-config.mjs`** (17 testes): simula com `--dry-run`, e com as variáveis do
+Workers Builds, o comando do painel `npx wrangler deploy --env teste` (Worker `acar-diagnostico-v2`,
+banco `acar-db-teste`, reenvio a cada 10 min, sem aviso de nome); confirma que o deploy sem `--env` e o
+`npx wrangler versions upload` também usam só o `acar-db-teste`, que `--env producao` usa `acar-db` (ID
+provisório, sem agendamento), que todos os arquivos de `public/` entram no pacote e que as 4 migrações
+sobem em ordem num D1 vazio (ver `GUIA-AMBIENTE-TESTE.md`).
 
 Contra o código anterior à correção, esta bateria reprova: cookie descartado pelo navegador,
 `/ferramenta/` respondendo 303 e o visitante voltando à landing.

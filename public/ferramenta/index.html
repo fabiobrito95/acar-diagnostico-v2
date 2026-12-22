@@ -566,6 +566,7 @@ src="https://www.facebook.com/tr?id=535225338892600&ev=PageView&noscript=1"
 
 <script src="/ferramenta/motor.js"></script>
 <script src="/ferramenta/integracao.js"></script>
+<script src="/ferramenta/pdf.js"></script>
 <script>
 'use strict';
 /* =====================================================================
@@ -1177,7 +1178,7 @@ document.addEventListener('click', e=>{
   if (b.dataset.evadd){ S.cv.evolucao.push({l:'Sem. '+(S.cv.evolucao.length+1), leads:'', vendas:''}); save(); rerenderKeep(); return; }
   if (b.dataset.evdel!=null){ S.cv.evolucao.splice(+b.dataset.evdel,1); save(); rerenderKeep(); return; }
   if (b.dataset.scroll){ const el = document.getElementById(b.dataset.scroll); if (el) el.scrollIntoView({behavior:'smooth', block:'start'}); return; }
-  if (b.dataset.print){ printReport(b.dataset.print); return; }
+  if (b.dataset.print){ printReport(b.dataset.print, b); return; }
 });
 document.addEventListener('keydown', e=>{
   if ((e.key==='Enter'||e.key===' ') && e.target.dataset && e.target.dataset.scroll && e.target.tagName!=='BUTTON'){ e.preventDefault(); e.target.click(); }
@@ -1185,9 +1186,11 @@ document.addEventListener('keydown', e=>{
   if (e.key==='Escape') closeModal();
 });
 
-function printReport(mode){
+function printReport(mode, btn){
   const old = document.title;
   const nome = (S.profile.nome||'negocio').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'');
+  // "Salvar em PDF": gera um arquivo PDF real (celular e computador), com o visual da impressão. Ver /ferramenta/pdf.js.
+  if (mode==='pdf' && window.ACAR_PDF){ ACAR_PDF.gerar({ nome, titulo: S.profile.nome || 'Relatório', botao: btn }); return; }
   document.title = 'Diagnostico-ACAR-'+nome;
   document.body.classList.toggle('print-light', mode==='light');
   if (mode==='pdf') toast('Na janela que abrir, escolha "Salvar como PDF" como destino.');
