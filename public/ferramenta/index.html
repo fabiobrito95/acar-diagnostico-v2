@@ -502,6 +502,83 @@ body{color:#F3EEE7}
 @media (max-width:760px){.brand__name{font-size:1.5rem}.top-title h1{font-size:18px}}
 @media print{.brand__name{color:#F3EEE7}body.print-light .brand__name{color:#1C1713!important}body.print-light .btn-primary{color:#1A130A}}
 
+/* =====================================================================
+   OFERTA BRT PÓS-DIAGNÓSTICO (22/12/2026)
+   Só na tela da devolutiva, depois de todo o relatório. Fica fora da
+   impressão e do PDF (classe .no-print). Nada aqui muda o relatório.
+   ===================================================================== */
+.oferta{position:relative;margin-top:46px;border-radius:22px;overflow:hidden;isolation:isolate;
+  background:radial-gradient(120% 140% at 100% 40%,rgba(201,154,94,.20),transparent 55%),linear-gradient(180deg,#141416 0%,#0E0E10 100%);
+  border:1px solid rgba(226,190,134,.55);
+  box-shadow:0 0 0 1px rgba(226,190,134,.08),0 30px 80px -30px rgba(201,154,94,.45),0 0 60px -20px rgba(226,190,134,.35),inset 0 1px 0 rgba(255,255,255,.05)}
+.oferta::before{content:"";position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;z-index:3;
+  background:linear-gradient(120deg,transparent 30%,rgba(244,222,182,.55) 50%,transparent 70%) border-box;
+  -webkit-mask:linear-gradient(#000 0 0) padding-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+  border:1px solid transparent;background-size:250% 100%;background-position:120% 0;opacity:0}
+.oferta__arte{position:absolute;top:0;right:0;bottom:0;width:min(46%,560px);z-index:0;pointer-events:none}
+.oferta__arte img{width:100%;height:100%;object-fit:cover;object-position:62% 30%;display:block;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 38%);mask-image:linear-gradient(90deg,transparent 0%,#000 38%);
+  transform:scale(1.04);transform-origin:70% 40%}
+.oferta__brilho{position:absolute;right:6%;top:4%;width:46%;aspect-ratio:1;border-radius:50%;z-index:1;pointer-events:none;
+  background:radial-gradient(circle,rgba(240,170,80,.30),rgba(240,170,80,0) 65%);filter:blur(8px)}
+.oferta__corpo{position:relative;z-index:2;max-width:760px;padding:46px 0 48px 52px}
+.oferta__rotulo{display:flex;align-items:center;gap:18px;font-size:13px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:#E2BE86;margin-bottom:18px}
+.oferta__rotulo::before{content:"";width:54px;height:2px;border-radius:2px;background:linear-gradient(90deg,#E2BE86,#C99A5E)}
+.oferta h2{font-family:var(--font-s);font-weight:400;font-size:clamp(28px,3.1vw,40px);line-height:1.12;letter-spacing:.005em;color:#F7F1E8;margin:0 0 22px;text-wrap:balance}
+.oferta h2 em{font-style:italic;background:linear-gradient(90deg,#F4DEB6,#E2BE86 55%,#C99A5E);-webkit-background-clip:text;background-clip:text;color:transparent}
+.oferta p{font-size:16.5px;line-height:1.62;color:#D6CEC3;margin:0 0 12px;max-width:66ch}
+.oferta p strong{color:#F7F1E8;font-weight:700}
+.oferta__abre{font-size:18px!important;color:#F7F1E8!important;font-weight:600}
+.oferta__div{height:1px;margin:26px 0;background:linear-gradient(90deg,rgba(226,190,134,.45),rgba(226,190,134,.08) 85%,transparent)}
+.oferta__brt{position:relative;padding-left:22px;margin-bottom:22px}
+.oferta__brt::before{content:"";position:absolute;left:0;top:4px;bottom:4px;width:3px;border-radius:3px;background:linear-gradient(180deg,#F4DEB6,#C99A5E);box-shadow:0 0 14px rgba(226,190,134,.45)}
+.oferta__fecho{font-size:17.5px!important;margin:6px 0 28px!important}
+.oferta__acao{display:flex;align-items:center;gap:26px;flex-wrap:wrap}
+.btn-whats{display:inline-flex;align-items:center;gap:12px;padding:18px 34px;border-radius:14px;text-decoration:none;cursor:pointer;
+  font-weight:800;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:#1A130A;border:0;
+  background:linear-gradient(135deg,#F7D9A6 0%,#E9B470 48%,#D3954E 100%);
+  box-shadow:0 14px 34px -12px rgba(226,160,80,.75),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 0 rgba(120,70,20,.25);
+  transition:transform .25s ease,box-shadow .25s ease,filter .25s ease}
+.btn-whats svg{width:24px;height:24px;flex:none;fill:currentColor;transition:transform .3s ease}
+.btn-whats:hover{transform:translateY(-2px);filter:brightness(1.05);box-shadow:0 20px 44px -12px rgba(226,160,80,.9),0 0 0 4px rgba(233,180,112,.14),inset 0 1px 0 rgba(255,255,255,.6)}
+.btn-whats:hover svg{transform:scale(1.12) rotate(-6deg)}
+.btn-whats:active{transform:translateY(0)}
+.btn-whats:focus-visible{outline:2px solid #F4DEB6;outline-offset:3px}
+.btn-whats[aria-disabled="true"]{opacity:.55;cursor:not-allowed;filter:grayscale(.25)}
+.btn-whats[aria-disabled="true"]:hover{transform:none;box-shadow:0 14px 34px -12px rgba(226,160,80,.5)}
+.oferta__apoio{display:flex;align-items:center;gap:16px;padding-left:26px;border-left:1px solid rgba(226,190,134,.35);max-width:330px}
+.oferta__apoio svg{width:30px;height:30px;flex:none;color:#E2BE86}
+.oferta__apoio p{font-size:14.5px;line-height:1.5;margin:0;color:#C9C0B4}
+/* Animações sutis (entrada ao aparecer na tela, brilho lento, luz percorrendo a borda) */
+.oferta.oferta--anima .oferta__corpo>*{opacity:0;transform:translateY(14px);transition:opacity .8s ease,transform .8s ease}
+.oferta.oferta--anima .oferta__arte img{opacity:0;transition:opacity 1.4s ease,transform 1.6s cubic-bezier(.2,.7,.2,1)}
+.oferta.oferta--visivel .oferta__corpo>*{opacity:1;transform:none}
+.oferta.oferta--visivel .oferta__corpo>*:nth-child(2){transition-delay:.08s}
+.oferta.oferta--visivel .oferta__corpo>*:nth-child(n+3){transition-delay:.16s}
+.oferta.oferta--visivel .oferta__acao{transition-delay:.28s!important}
+.oferta.oferta--visivel .oferta__arte img{opacity:1;transform:scale(1)}
+.oferta.oferta--visivel .oferta__brilho{animation:ofertaBrilho 7s ease-in-out infinite}
+.oferta.oferta--visivel::before{animation:ofertaBorda 9s ease-in-out 1.2s infinite}
+@keyframes ofertaBrilho{0%,100%{opacity:.7;transform:scale(1)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes ofertaBorda{0%{opacity:0;background-position:120% 0}15%{opacity:1}45%{opacity:0;background-position:-20% 0}100%{opacity:0;background-position:-20% 0}}
+@media (prefers-reduced-motion:reduce){.oferta .oferta__corpo>*,.oferta .oferta__arte img{opacity:1!important;transform:none!important}}
+@media (max-width:900px){
+  .oferta__arte{width:100%;height:340px;top:auto;bottom:auto;position:relative}
+  .oferta__arte img{-webkit-mask-image:linear-gradient(180deg,#000 55%,transparent 100%);mask-image:linear-gradient(180deg,#000 55%,transparent 100%);object-position:58% 28%}
+  .oferta__brilho{right:10%;top:2%;width:70%}
+  .oferta__corpo{padding:0 24px 32px;margin-top:-90px}
+  .oferta__acao{flex-direction:column;align-items:stretch;gap:18px}
+  .btn-whats{justify-content:center;padding:18px 20px;font-size:14px}
+  .oferta__apoio{padding-left:0;border-left:0;border-top:1px solid rgba(226,190,134,.25);padding-top:16px;max-width:none}
+}
+@media (max-width:560px){
+  .oferta{margin-top:34px;border-radius:18px}
+  .oferta__arte{height:260px}
+  .oferta__corpo{margin-top:-70px;padding:0 18px 26px}
+  .oferta h2{font-size:26px}
+  .oferta p{font-size:15.5px}
+  .oferta__abre{font-size:16.5px!important}
+}
 </style>
 <!-- Meta Pixel Code -->
 <script>
@@ -958,6 +1035,68 @@ function hbars(items, opts={}){
 }
 
 /* ---------- 13. RESULTADOS ---------- */
+/* =====================================================================
+   OFERTA BRT PÓS-DIAGNÓSTICO (22/12/2026): bloco no fim da devolutiva.
+   WHATSAPP_BRT: número comercial da BRT com DDI, só dígitos (+55 83 99169-9419).
+   Se ficar vazio, o botão aparece desativado e não leva a lugar nenhum.
+   A mensagem do WhatsApp é montada com o resultado real deste diagnóstico (mesmos
+   dados da devolutiva): pilar e gargalo principal, o dado concreto que o sustenta e
+   os demais pilares em atenção. Nenhum cálculo novo; sem e-mail ou telefone na URL.
+   ===================================================================== */
+const WHATSAPP_BRT = '5583991699419';
+function mensagemWhatsBRT(F, st){
+  const ENT = {'&amp;':'&','&lt;':'<','&gt;':'>','&quot;':'"','&#39;':"'"};
+  const limpa = t => String(t||'').replace(/<[^>]*>/g,'').replace(/&(amp|lt|gt|quot|#39);/g, e => ENT[e]).replace(/\s+/g,' ').trim();
+  const negocio = limpa(S.profile && S.profile.nome);
+  const partes = ['Olá, equipe BRT! Acabei de concluir o Diagnóstico ACAR da minha clínica'+(negocio ? ' ('+negocio+')' : '')+'.'];
+  const main = F && F[0];
+  if (main && PIL[main.pilar]){
+    // Dado concreto: a 1ª frase do texto do próprio diagnóstico, passada para a 1ª pessoa
+    // (a devolutiva fala com "você"; a mensagem é enviada pela clínica). Se sobrar alguma
+    // forma de 2ª pessoa, a frase é omitida em vez de ficar estranha.
+    let frase = (limpa(main.dado).match(/^.*?[.!?](?=\s|$)/) || [''])[0]
+      .replace(/^Você indicou que /, 'Indiquei que ').replace(/\bdo seu funil\b/g, 'do meu funil');
+    if (/\b(você|seu|sua|seus|suas)\b/i.test(frase)) frase = '';
+    partes.push('O principal ponto de atenção apareceu no pilar '+PIL[main.pilar].nome.toUpperCase()+': '+limpa(main.titulo).replace(/\.$/,'')+'.'+(frase ? ' '+frase : ''));
+    const outros = ['aq','cv','at','rt'].filter(k => k!==main.pilar && st && st[k] && (st[k].c==='bad' || st[k].c==='warn')).map(k => PIL[k].nome);
+    if (outros.length) partes.push('Também apareceram pontos de atenção em '+(outros.length>1 ? outros.slice(0,-1).join(', ')+' e '+outros[outros.length-1] : outros[0])+'.');
+  } else {
+    partes.push('O diagnóstico não apontou um gargalo principal com os dados que informei.');
+  }
+  partes.push('Gostaria de conversar sobre esse resultado e entender como melhorar esse cenário.');
+  return partes.join('\n\n');
+}
+const ICO_WHATS = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>';
+function ofertaBRT(F, st){
+  const num = String(WHATSAPP_BRT||'').replace(/\D/g,'');
+  const msg = mensagemWhatsBRT(F, st);
+  const cta = num.length>=10
+    ? `<a class="btn-whats" href="https://wa.me/${num}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${ICO_WHATS}<span>CONVERSAR COM A BRT</span></a>`
+    : `<button class="btn-whats" type="button" aria-disabled="true" title="Contato em configuração" disabled>${ICO_WHATS}<span>CONVERSAR COM A BRT</span></button>`;
+  return `
+  <section class="oferta no-print" aria-labelledby="ofertaTitulo">
+    <div class="oferta__arte" aria-hidden="true"><div class="oferta__brilho"></div><img src="/ferramenta/img/aguia-brt.jpg" alt="" width="659" height="844" loading="lazy" decoding="async"></div>
+    <div class="oferta__corpo">
+      <div class="oferta__rotulo">PRÓXIMO PASSO</div>
+      <h2 id="ofertaTitulo"><em>E AGORA,</em> O QUE VOCÊ VAI FAZER COM ESSE DIAGNÓSTICO?</h2>
+      <p class="oferta__abre">Você acabou de enxergar onde sua clínica pode estar perdendo dinheiro.</p>
+      <p>Pacientes que não chegam. Contatos que não viram agendamentos. Atendimentos que não geram retorno. Oportunidades que ficam pelo caminho.</p>
+      <p>E enquanto esses problemas continuam, sua clínica continua pagando a conta.</p>
+      <p><strong>Você pode fechar esse diagnóstico e continuar fazendo tudo do mesmo jeito. Ou pode começar a corrigir o que está impedindo sua clínica de crescer.</strong></p>
+      <div class="oferta__div"></div>
+      <div class="oferta__brt">
+        <p>A BRT trabalha justamente nessa etapa: transformar os gargalos identificados em ações concretas para melhorar os resultados da sua clínica.</p>
+        <p>Sem achismo. Sem sair fazendo mais do mesmo. Com estratégia, prioridade e execução.</p>
+      </div>
+      <p class="oferta__fecho"><strong>O diagnóstico mostrou onde estão os problemas. Vamos conversar sobre como resolver?</strong></p>
+      <div class="oferta__acao">
+        ${cta}
+        <div class="oferta__apoio">${I('chat')}<p>Uma conversa direta sobre sua clínica e o que pode ser feito a partir daqui. Sem compromisso.</p></div>
+      </div>
+    </div>
+  </section>`;
+}
+
 function viewResults(){
   const m = calc(); const F = diagnose(m);
   const st = {}; ['aq','cv','at','rt'].forEach(k=> st[k] = pillarStatus(k,m,F));
@@ -1126,6 +1265,7 @@ function viewResults(){
       <div class="glos">${Object.values(GLOSS).map(t=>{ const i=t.indexOf(':'); return i>0?`<div><b>${t.slice(0,i)}</b>${t.slice(i)}</div>`:`<div>${t}</div>`; }).join('')}</div>
     </div>
   </section>
+  ${ofertaBRT(F, st)}
   <p class="rep-foot">Diagnóstico ACAR™ · BRT Agência · Relatório gerado em ${dt}. Dados informados pelo próprio negócio.</p>
   </div>`;
 }
@@ -1220,6 +1360,20 @@ window.DC = { calc, diagnose: m=>diagnose(m), get state(){ return S; }, set stat
   ACAR.rotas.aoVoltar(p=>{ if (p>S.maxStep || (p===6 && S.maxStep<6)) { ACAR.rotas.registrar(S.step, 'replace'); return; } go(p, {historico:'pop'}); });
 })();
 render();
+</script>
+<script>
+/* Oferta BRT: anima a entrada quando o bloco aparece na tela (não altera a renderização da ferramenta). */
+(function(){
+  if (!('IntersectionObserver' in window)) return;
+  var vistos = new WeakSet();
+  var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add('oferta--visivel'); io.unobserve(e.target); } }); }, { threshold: .18 });
+  function procurar(){
+    var el = document.querySelector('.oferta');
+    if (el && !vistos.has(el)){ vistos.add(el); el.classList.add('oferta--anima'); io.observe(el); }
+  }
+  new MutationObserver(procurar).observe(document.body, { childList: true, subtree: true });
+  procurar();
+})();
 </script>
 </body>
 </html>
