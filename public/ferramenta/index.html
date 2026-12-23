@@ -579,6 +579,32 @@ body{color:#F3EEE7}
   .oferta p{font-size:15.5px}
   .oferta__abre{font-size:16.5px!important}
 }
+
+/* =====================================================================
+   CHAMADAS DA BRT NO CELULAR DURANTE A LEITURA DA DEVOLUTIVA (22/12/2026)
+   Balão de WhatsApp → barra fixa (mesmo padrão da página principal) → somem
+   quando a oferta aparece. Só no celular (até 760 px) e só na devolutiva.
+   Fora da impressão e do PDF (.no-print). O link vem do botão da oferta.
+   ===================================================================== */
+.acar-balao,.acar-barra{display:none}
+@media (max-width:760px){body[data-step="6"] .acar-balao,body[data-step="6"] .acar-barra{display:block}}
+.acar-balao{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:55;width:min(268px,calc(100vw - 24px));
+  opacity:0;visibility:hidden;transform:translateY(16px) scale(.97);transform-origin:100% 100%;transition:opacity .35s ease,transform .4s cubic-bezier(.2,.7,.2,1),visibility .35s}
+.acar-balao.is-visible{opacity:1;visibility:visible;transform:none}
+.acar-balao__link{display:flex;gap:10px;align-items:center;padding:10px 28px 10px 10px;border-radius:16px 16px 6px 16px;text-decoration:none;
+  background:linear-gradient(180deg,#18181A,#111113);border:1px solid rgba(226,190,134,.55);color:#F3EEE7;font-size:12.5px;line-height:1.38;font-weight:600;
+  box-shadow:0 18px 40px -12px rgba(0,0,0,.85),0 0 30px -14px rgba(226,190,134,.5)}
+.acar-balao__ico{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#1A130A;background:linear-gradient(135deg,#F7D9A6 0%,#E9B470 48%,#D3954E 100%)}
+.acar-balao__ico svg{width:18px;height:18px;fill:currentColor}
+.acar-balao__fechar{position:absolute;top:2px;right:2px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#B9B0A4;font-size:18px;line-height:1}
+.acar-balao__fechar:hover,.acar-balao__fechar:focus-visible{color:#F3EEE7;background:rgba(233,201,149,.1);outline:none}
+.acar-barra{position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:55;padding:12px;border-radius:18px;
+  background:rgba(17,17,19,.96);border:1px solid rgba(226,190,134,.4);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:0 18px 40px -10px rgba(0,0,0,.8);transform:translateY(140%);transition:transform .45s cubic-bezier(.2,.7,.2,1)}
+.acar-barra.is-visible{transform:none}
+.acar-barra p{margin:0 0 10px;text-align:center;font-size:13.5px;font-weight:600;line-height:1.35;color:#F3EEE7}
+.acar-barra .btn{width:100%;padding:15px 16px;letter-spacing:.06em;text-decoration:none;box-shadow:0 18px 40px -10px rgba(0,0,0,.8),0 10px 30px -10px rgba(217,178,124,.6)}
+@media print{.acar-balao,.acar-barra{display:none!important}}
 </style>
 <!-- Meta Pixel Code -->
 <script>
@@ -628,6 +654,16 @@ src="https://www.facebook.com/tr?id=535225338892600&ev=PageView&noscript=1"
 <main><div class="wrap" id="app"></div></main>
 
 <footer class="footer no-print"><b>DIAGNÓSTICO ACAR™</b> · BRT Agência<br>Suas respostas ficam salvas neste navegador durante o preenchimento. Ao concluir, as informações são registradas no sistema da BRT Agência para gerar e armazenar seu diagnóstico.</footer>
+
+<!-- Chamadas da BRT no celular (só na devolutiva). O link é copiado do botão da oferta. -->
+<div class="acar-balao no-print" id="acarBalao" aria-hidden="true">
+  <a class="acar-balao__link" href="#" target="_blank" rel="noopener" tabindex="-1"><span class="acar-balao__ico" aria-hidden="true"></span><span>Você já identificou onde sua clínica perde oportunidades. Quer saber como melhorar?</span></a>
+  <button type="button" class="acar-balao__fechar" aria-label="Fechar mensagem" tabindex="-1">×</button>
+</div>
+<div class="acar-barra no-print" id="acarBarra" aria-hidden="true">
+  <p>Vamos transformar esse diagnóstico em resultado?</p>
+  <a class="btn btn-primary" href="#" target="_blank" rel="noopener" tabindex="-1">CONVERSAR COM A BRT</a>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true">
@@ -1063,6 +1099,9 @@ function mensagemWhatsBRT(F, st){
   } else {
     partes.push('O diagnóstico não apontou um gargalo principal com os dados que informei.');
   }
+  // Situação dos quatro pilares, com as classificações reais do diagnóstico (mesmas da devolutiva).
+  const sit = ['aq','cv','at','rt'].filter(k => st && st[k] && st[k].l).map(k => PIL[k].nome+': '+st[k].l);
+  if (sit.length===4) partes.push('Situação dos pilares no diagnóstico:\n'+sit.join('\n'));
   partes.push('Gostaria de conversar sobre esse resultado e entender como melhorar esse cenário.');
   return partes.join('\n\n');
 }
@@ -1373,6 +1412,67 @@ render();
   }
   new MutationObserver(procurar).observe(document.body, { childList: true, subtree: true });
   procurar();
+})();
+</script>
+<script>
+/* Chamadas da BRT no celular durante a leitura da devolutiva (não altera a renderização da ferramenta).
+   Sequência: o "Resumo do diagnóstico" (os quatro pilares) saiu inteiro da tela → balão; chegou em "Gargalos identificados" → barra fixa;
+   a oferta começa a aparecer (ou já passou) → nada. Voltando para cima, a barra reaparece.
+   Fonte única do link: o botão da oferta (.oferta .btn-whats), montado por mensagemWhatsBRT. */
+(function(){
+  var balao = document.getElementById('acarBalao'), barra = document.getElementById('acarBarra');
+  if (!balao || !barra || !window.matchMedia) return;
+  var app = document.getElementById('app'), toastEl = document.getElementById('toast');
+  var linkBalao = balao.querySelector('a'), fechar = balao.querySelector('button'), linkBarra = barra.querySelector('a');
+  try { if (typeof ICO_WHATS === 'string') balao.querySelector('.acar-balao__ico').innerHTML = ICO_WHATS; } catch (e) { /* sem ícone */ }
+  var celular = window.matchMedia('(max-width:760px)');
+  var CHAVE = 'acar_balao_fechado', fechado = false;
+  try { fechado = sessionStorage.getItem(CHAVE) === '1'; } catch (e) { /* ignora */ }
+  var passouResumo = false, chegouGargalos = false, chegouOferta = false;
+  var MARGEM_OFERTA = 120;   // some um pouco antes de a oferta entrar na tela
+  function hrefOferta(){ var b = document.querySelector('#app .oferta a.btn-whats'); return b ? b.href : ''; }
+  function mostrar(el, links, sim){
+    el.classList.toggle('is-visible', sim); el.setAttribute('aria-hidden', sim ? 'false' : 'true');
+    links.forEach(function(l){ l.tabIndex = sim ? 0 : -1; });
+  }
+  function atualizar(){
+    var href = hrefOferta();
+    var ativo = !!href && celular.matches && document.body.dataset.step === '6' && !(toastEl && toastEl.classList.contains('show'));
+    if (href){ linkBalao.href = href; linkBarra.href = href; }
+    var verBarra = ativo && chegouGargalos && !chegouOferta;
+    var verBalao = ativo && !fechado && passouResumo && !chegouGargalos && !chegouOferta;
+    mostrar(barra, [linkBarra], verBarra);
+    mostrar(balao, [linkBalao, fechar], verBalao);
+  }
+  // Posição calculada a cada rolagem (no máximo uma vez por quadro): funciona também quando a
+  // rolagem salta um bloco inteiro de uma vez, o que um observador de entrada/saída poderia perder.
+  var alvos = { res: null, gar: null, of: null }, agendado = false;
+  function medir(){
+    agendado = false;
+    var h = window.innerHeight || document.documentElement.clientHeight;
+    passouResumo = !!alvos.res && alvos.res.getBoundingClientRect().bottom <= 0;   // resumo já lido por inteiro
+    chegouGargalos = !!alvos.gar && alvos.gar.getBoundingClientRect().top < h;
+    chegouOferta = !!alvos.of && alvos.of.getBoundingClientRect().top < h + MARGEM_OFERTA;
+    atualizar();
+  }
+  function agendar(){ if (!agendado){ agendado = true; (window.requestAnimationFrame || setTimeout)(medir); } }
+  function observar(){
+    var gar = document.getElementById('pil-aq');
+    alvos = { res: document.querySelector('#app .sum'), gar: gar && gar.closest('section'), of: document.querySelector('#app .oferta') };
+    medir();
+  }
+  fechar.addEventListener('click', function(e){
+    e.preventDefault(); fechado = true;
+    try { sessionStorage.setItem(CHAVE, '1'); } catch (er) { /* ignora */ }
+    atualizar();
+  });
+  // A devolutiva é redesenhada ao editar dados/voltar: reencontra as seções e atualiza o link.
+  new MutationObserver(observar).observe(app, { childList: true });
+  if (toastEl) new MutationObserver(atualizar).observe(toastEl, { attributes: true, attributeFilter: ['class'] });
+  if (celular.addEventListener) celular.addEventListener('change', atualizar); else if (celular.addListener) celular.addListener(atualizar);
+  window.addEventListener('scroll', agendar, { passive: true });
+  window.addEventListener('resize', agendar, { passive: true });
+  observar();
 })();
 </script>
 </body>
